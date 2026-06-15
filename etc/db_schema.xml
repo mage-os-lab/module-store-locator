@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="mageos_storelocator_store" resource="default" engine="innodb" comment="Store Locator Stores">
+        <column xsi:type="smallint" name="store_id" padding="5" unsigned="true" nullable="false" identity="true"
+                comment="Store ID"/>
+        <column xsi:type="varchar" name="name" nullable="false" length="255" comment="Name"/>
+        <column xsi:type="smallint" name="status" padding="5" unsigned="true" nullable="false" default="1"
+                comment="Status"/>
+        <column xsi:type="int" name="position" padding="11" nullable="false" default="0" comment="Position"/>
+        <column xsi:type="varchar" name="street" nullable="true" length="255" comment="Street"/>
+        <column xsi:type="varchar" name="city" nullable="true" length="255" comment="City"/>
+        <column xsi:type="varchar" name="postcode" nullable="true" length="32" comment="Postcode"/>
+        <column xsi:type="varchar" name="region" nullable="true" length="255" comment="Region"/>
+        <column xsi:type="varchar" name="country_id" nullable="true" length="4" comment="Country"/>
+        <column xsi:type="decimal" name="latitude" scale="7" precision="10" nullable="true" comment="Latitude"/>
+        <column xsi:type="decimal" name="longitude" scale="7" precision="10" nullable="true" comment="Longitude"/>
+        <column xsi:type="varchar" name="phone" nullable="true" length="64" comment="Phone"/>
+        <column xsi:type="varchar" name="email" nullable="true" length="255" comment="Email"/>
+        <column xsi:type="varchar" name="website" nullable="true" length="255" comment="Website"/>
+        <column xsi:type="text" name="description" nullable="true" comment="Description"/>
+        <column xsi:type="text" name="opening_hours" nullable="true" comment="Opening Hours (JSON)"/>
+        <column xsi:type="varchar" name="store_views" nullable="true" length="255" comment="Store View Ids (CSV)"/>
+        <column xsi:type="timestamp" name="created_at" on_update="false" nullable="false" default="CURRENT_TIMESTAMP"
+                comment="Created At"/>
+        <column xsi:type="timestamp" name="updated_at" on_update="true" nullable="false" default="CURRENT_TIMESTAMP"
+                comment="Updated At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="store_id"/>
+        </constraint>
+        <index referenceId="MAGEOS_STORELOCATOR_STORE_STATUS" indexType="btree">
+            <column name="status"/>
+        </index>
+        <index referenceId="MAGEOS_STORELOCATOR_STORE_LAT_LNG" indexType="btree">
+            <column name="latitude"/>
+            <column name="longitude"/>
+        </index>
+    </table>
+</schema>

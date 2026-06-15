@@ -1,0 +1,284 @@
+<?php
+/**
+ * MageOS Store Locator - storefront template (theme-agnostic / Luma).
+ *
+ * Self-contained: scoped CSS + vanilla JS that delegates the map rendering to
+ * the MageOS_StoreLocator::js/store-locator-map.js engine. Has no dependency on
+ * the active theme, so it renders correctly under Luma/blank. A Hyvä variant is
+ * kept in templates/hyva/index.phtml for when the storefront switches to Hyvä.
+ *
+ * @var \MageOS\StoreLocator\Block\StoreLocator $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$escaper = $escaper ?? $block->getEscaper();
+
+$isGoogle = $block->isGoogle();
+$mapEngineUrl = $block->getViewFileUrl('MageOS_StoreLocator::js/store-locator-map.js');
+
+// Escape "<" so admin-entered "</script>" cannot break out of the inline JSON.
+$mapConfigJson = str_replace('<', '<', $block->getMapConfigJson());
+$storesJson = str_replace('<', '<', $block->getStoresJson());
+?>
+<style>
+    #mageos-sl { margin: 0 0 2rem; }
+    #mageos-sl .mageos-sl__layout { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: stretch; }
+    #mageos-sl .mageos-sl__sidebar { flex: 1 1 320px; max-width: 400px; display: flex; flex-direction: column; }
+    #mageos-sl .mageos-sl__map { flex: 2 1 480px; min-height: 540px; height: 540px; border-radius: 10px; overflow: hidden; background: #e9eef2; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    #mageos-sl .mageos-sl__search { width: 100%; padding: .65rem .85rem; border: 1px solid #cfd6dd; border-radius: 8px; box-sizing: border-box; margin-bottom: .85rem; font-size: 15px; }
+    #mageos-sl .mageos-sl__search:focus { outline: none; border-color: #1a73e8; box-shadow: 0 0 0 3px rgba(26,115,232,.15); }
+    #mageos-sl .mageos-sl__geo { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; padding: .6rem; margin-bottom: .85rem; cursor: pointer; border: 1px solid #cfd6dd; border-radius: 8px; background: #f6f8fa; font-size: 14px; transition: background .15s; }
+    #mageos-sl .mageos-sl__geo:hover { background: #eceff2; }
+    #mageos-sl .mageos-sl__geo:disabled { opacity: .6; cursor: default; }
+    #mageos-sl .mageos-sl__geo svg { width: 18px; height: 18px; }
+    #mageos-sl .mageos-sl__message { font-size: 13px; color: #5a6b7b; margin-bottom: .6rem; min-height: 1em; }
+    #mageos-sl .mageos-sl__reset { background: none; border: none; color: #1a73e8; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 0; margin-bottom: .6rem; text-align: left; display: none; }
+    #mageos-sl .mageos-sl__list { list-style: none; margin: 0; padding: 0; max-height: 540px; overflow-y: auto; border: 1px solid #e3e8ed; border-radius: 8px; }
+    #mageos-sl .mageos-sl__item { padding: .8rem .9rem; border-bottom: 1px solid #eef1f4; cursor: pointer; transition: background .12s; }
+    #mageos-sl .mageos-sl__item:last-child { border-bottom: none; }
+    #mageos-sl .mageos-sl__item:hover { background: #f6f8fa; }
+    #mageos-sl .mageos-sl__item-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+    #mageos-sl .mageos-sl__name { font-weight: 600; }
+    #mageos-sl .mageos-sl__dist { flex: 0 0 auto; color: #8a97a3; font-size: 13px; }
+    #mageos-sl .mageos-sl__addr { color: #66727d; font-size: 13px; margin-top: .15rem; }
+    #mageos-sl .mageos-sl__hours { color: #7a8893; font-size: 13px; margin-top: .15rem; }
+    #mageos-sl .mageos-sl__empty { padding: 1rem; color: #8a97a3; }
+    @media (max-width: 768px) {
+        #mageos-sl .mageos-sl__sidebar { max-width: none; }
+        #mageos-sl .mageos-sl__map { flex-basis: 100%; min-height: 360px; height: 360px; }
+    }
+</style>
+
+<div id="mageos-sl">
+    <div class="mageos-sl__layout">
+        <aside class="mageos-sl__sidebar">
+            <label for="sl-search" class="sr-only"><?= $escaper->escapeHtml(__('Search by name, city or postcode')) ?></label>
+            <input type="search" id="sl-search" class="mageos-sl__search"
+                   placeholder="<?= $escaper->escapeHtmlAttr(__('Search by name, city or postcode')) ?>"/>
+
+            <?php if ($block->isGeolocationEnabled()): ?>
+                <button type="button" id="sl-geolocate" class="mageos-sl__geo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                        <circle cx="12" cy="10" r="3"/>
+                    </svg>
+                    <span><?= $escaper->escapeHtml(__('Use my location')) ?></span>
+                </button>
+            <?php endif; ?>
+
+            <p id="sl-message" class="mageos-sl__message"></p>
+            <button type="button" id="sl-reset" class="mageos-sl__reset"><?= $escaper->escapeHtml(__('Show all stores')) ?></button>
+
+            <ul id="sl-list" class="mageos-sl__list"></ul>
+        </aside>
+
+        <div id="sl-map" class="mageos-sl__map"></div>
+    </div>
+</div>
+
+<script>
+    window.mageosStoreLocatorData = {
+        config: <?= /* @noEscape */ $mapConfigJson ?>,
+        stores: <?= /* @noEscape */ $storesJson ?>,
+        i18n: {
+            closed: '<?= $escaper->escapeJs(__('Closed')) ?>',
+            noStores: '<?= $escaper->escapeJs(__('No stores found.')) ?>',
+            within: '<?= $escaper->escapeJs(__('%1 stores within %2 %3')) ?>',
+            none: '<?= $escaper->escapeJs(__('No stores within %1 %2 of your location.')) ?>'
+        }
+    };
+</script>
+
+<script src="<?= $escaper->escapeUrl($mapEngineUrl) ?>"></script>
+
+<?php if ($isGoogle): ?>
+    <script>
+        function mageosStoreLocatorInit() {
+            window.dispatchEvent(new Event('mageos:maps-ready'));
+        }
+    </script>
+    <script async src="<?= $escaper->escapeUrl($block->getGoogleMapsUrl()) ?>"></script>
+<?php else: ?>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""
+            onload="window.dispatchEvent(new Event('mageos:maps-ready'))"></script>
+<?php endif; ?>
+
+<script>
+    (function () {
+        'use strict';
+
+        var data = window.mageosStoreLocatorData;
+        var cfg = data.config;
+        var i18n = data.i18n;
+        var stores = (data.stores || []).map(function (s, i) {
+            s._index = i;
+            s._distance = null;
+            return s;
+        });
+
+        var unitLabel = cfg.distanceUnit === 'mi' ? 'mi' : 'km';
+        var earthRadius = cfg.distanceUnit === 'mi' ? 3958.8 : 6371;
+        var dayKeys = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+        var mapEl = document.getElementById('sl-map');
+        var listEl = document.getElementById('sl-list');
+        var searchEl = document.getElementById('sl-search');
+        var geoBtn = document.getElementById('sl-geolocate');
+        var messageEl = document.getElementById('sl-message');
+        var resetBtn = document.getElementById('sl-reset');
+
+        var mapApi = null;
+        var radiusActive = false;
+
+        function escapeHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+
+        function format(tpl, args) {
+            return tpl.replace(/%(\d+)/g, function (m, n) { return args[n - 1] != null ? args[n - 1] : m; });
+        }
+
+        function haversine(lat1, lng1, lat2, lng2) {
+            var dLat = (lat2 - lat1) * Math.PI / 180;
+            var dLng = (lng2 - lng1) * Math.PI / 180;
+            var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLng / 2) * Math.sin(dLng / 2);
+            return earthRadius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function addressOf(s) {
+            return [s.street, [s.postcode, s.city].filter(Boolean).join(' '), s.region].filter(Boolean).join(', ');
+        }
+
+        function todayHours(s) {
+            var hours = s.hours || {};
+            var value = (hours[dayKeys[new Date().getDay()]] || '').trim();
+            return value ? value : i18n.closed;
+        }
+
+        function visibleStores() {
+            var q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+            var list = stores;
+            if (q) {
+                list = list.filter(function (s) {
+                    return [s.name, s.city, s.postcode, s.region].join(' ').toLowerCase().indexOf(q) !== -1;
+                });
+            }
+            if (radiusActive) {
+                var radius = parseFloat(cfg.searchRadius) || Infinity;
+                list = list.filter(function (s) { return s._distance !== null && s._distance <= radius; })
+                    .slice()
+                    .sort(function (a, b) { return a._distance - b._distance; });
+            }
+            return list;
+        }
+
+        function renderList() {
+            var items = visibleStores();
+            listEl.innerHTML = '';
+            if (!items.length) {
+                var empty = document.createElement('li');
+                empty.className = 'mageos-sl__empty';
+                empty.textContent = i18n.noStores;
+                listEl.appendChild(empty);
+                return;
+            }
+            items.forEach(function (s) {
+                var li = document.createElement('li');
+                li.className = 'mageos-sl__item';
+                var dist = s._distance !== null
+                    ? '<span class="mageos-sl__dist">' + s._distance.toFixed(1) + ' ' + unitLabel + '</span>'
+                    : '';
+                li.innerHTML =
+                    '<div class="mageos-sl__item-head"><span class="mageos-sl__name">' + escapeHtml(s.name) + '</span>' + dist + '</div>' +
+                    '<div class="mageos-sl__addr">' + escapeHtml(addressOf(s)) + '</div>' +
+                    '<div class="mageos-sl__hours">' + escapeHtml(todayHours(s)) + '</div>';
+                li.addEventListener('click', function () {
+                    if (mapApi) { mapApi.focus(s._index); }
+                });
+                listEl.appendChild(li);
+            });
+        }
+
+        function mapLibReady() {
+            if (cfg.provider === 'googlemaps') {
+                // With loading=async the google.maps namespace appears before the
+                // Map class is ready; check the constructor itself.
+                return !!(window.google && window.google.maps && window.google.maps.Map);
+            }
+            return !!window.L;
+        }
+
+        function buildMap() {
+            if (mapApi || !window.mageosSlMap || !mapLibReady()) { return false; }
+            mapApi = window.mageosSlMap(mapEl, cfg);
+            mapApi.addMarkers(stores);
+            mapApi.fit();
+            // Guard against the map being sized before the (flex) layout settles.
+            setTimeout(function () { if (mapApi.refresh) { mapApi.refresh(); mapApi.fit(); } }, 250);
+            window.addEventListener('load', function () { if (mapApi && mapApi.refresh) { mapApi.refresh(); } }, { once: true });
+            return true;
+        }
+
+        if (searchEl) {
+            searchEl.addEventListener('input', renderList);
+        }
+
+        if (resetBtn) {
+            resetBtn.addEventListener('click', function () {
+                radiusActive = false;
+                messageEl.textContent = '';
+                resetBtn.style.display = 'none';
+                stores.forEach(function (s) { s._distance = null; });
+                if (mapApi) { mapApi.fit(); }
+                renderList();
+            });
+        }
+
+        if (geoBtn) {
+            geoBtn.addEventListener('click', function () {
+                if (!navigator.geolocation) { return; }
+                geoBtn.disabled = true;
+                navigator.geolocation.getCurrentPosition(
+                    function (pos) {
+                        var lat = pos.coords.latitude;
+                        var lng = pos.coords.longitude;
+                        stores.forEach(function (s) { s._distance = haversine(lat, lng, s.lat, s.lng); });
+                        radiusActive = true;
+                        var count = visibleStores().length;
+                        messageEl.textContent = count
+                            ? format(i18n.within, [count, cfg.searchRadius, unitLabel])
+                            : format(i18n.none, [cfg.searchRadius, unitLabel]);
+                        resetBtn.style.display = 'inline-block';
+                        if (mapApi) { mapApi.setUserMarker(lat, lng); mapApi.panTo(lat, lng); }
+                        renderList();
+                        geoBtn.disabled = false;
+                    },
+                    function () { geoBtn.disabled = false; }
+                );
+            });
+        }
+
+        function start() {
+            buildMap();
+            renderList();
+        }
+
+        if (window.mageosSlMap && mapLibReady()) {
+            start();
+        } else {
+            renderList();
+            var tries = 0;
+            var handler = function () { if (buildMap()) { window.removeEventListener('mageos:maps-ready', handler); } };
+            window.addEventListener('mageos:maps-ready', handler);
+            var poll = function () { if (mapApi || buildMap() || tries++ > 50) { return; } setTimeout(poll, 100); };
+            setTimeout(poll, 100);
+        }
+    })();
+</script>

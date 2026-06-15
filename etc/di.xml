@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+
+    <preference for="MageOS\StoreLocator\Api\Data\StoreInterface"
+                type="MageOS\StoreLocator\Model\Store"/>
+    <preference for="MageOS\StoreLocator\Api\StoreRepositoryInterface"
+                type="MageOS\StoreLocator\Model\StoreRepository"/>
+    <preference for="MageOS\StoreLocator\Api\Data\StoreSearchResultsInterface"
+                type="Magento\Framework\Api\SearchResults"/>
+
+    <!-- Admin grid data source -->
+    <virtualType name="MageOS\StoreLocator\Model\ResourceModel\Store\Grid\Collection"
+                 type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">mageos_storelocator_store</argument>
+            <argument name="resourceModel" xsi:type="string">MageOS\StoreLocator\Model\ResourceModel\Store</argument>
+        </arguments>
+    </virtualType>
+
+    <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
+        <arguments>
+            <argument name="collections" xsi:type="array">
+                <item name="storelocator_store_listing_data_source" xsi:type="string">MageOS\StoreLocator\Model\ResourceModel\Store\Grid\Collection</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!-- Opt-in demo data CLI command (not run on install) -->
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="storelocator_demo_create" xsi:type="object">MageOS\StoreLocator\Console\Command\CreateSampleData</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

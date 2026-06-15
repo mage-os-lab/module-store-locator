@@ -1,0 +1,32 @@
+{
+    "mageos_storelocator_store": {
+        "column": {
+            "store_id": true,
+            "name": true,
+            "status": true,
+            "position": true,
+            "street": true,
+            "city": true,
+            "postcode": true,
+            "region": true,
+            "country_id": true,
+            "latitude": true,
+            "longitude": true,
+            "phone": true,
+            "email": true,
+            "website": true,
+            "description": true,
+            "opening_hours": true,
+            "store_views": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "index": {
+            "MAGEOS_STORELOCATOR_STORE_STATUS": true,
+            "MAGEOS_STORELOCATOR_STORE_LAT_LNG": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    }
+}

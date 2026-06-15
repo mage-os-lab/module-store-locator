@@ -1,0 +1,30 @@
+{
+  "name": "mage-os/module-store-locator",
+  "description": "Store Locator for Mage-OS / Magento 2 with admin CRUD, Google Maps & OpenStreetMap, geolocation and a Hyvä frontend.",
+  "type": "magento2-module",
+  "license": [
+    "MIT"
+  ],
+  "require": {
+    "php": "^8.1",
+    "magento/framework": "*"
+  },
+  "suggest": {
+    "magento/module-csp": "To whitelist the external map providers via etc/csp_whitelist.xml",
+    "hyva-themes/magento2-default-theme": "Frontend template targets the Hyvä theme"
+  },
+  "authors": [
+    {
+      "name": "Gianluca Porta",
+      "email": "gporta@gianlucaporta.it"
+    }
+  ],
+  "autoload": {
+    "files": [
+      "registration.php"
+    ],
+    "psr-4": {
+      "MageOS\\StoreLocator\\": ""
+    }
+  }
+}

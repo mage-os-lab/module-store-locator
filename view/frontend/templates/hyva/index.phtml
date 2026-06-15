@@ -1,0 +1,253 @@
+<?php
+/**
+ * MageOS Store Locator - Hyvä frontend template.
+ *
+ * Tailwind + Alpine.js. The map-library specifics live in the
+ * MageOS_StoreLocator::js/store-locator-map.js engine; this component only
+ * drives the list/search/geolocation UI and delegates to that engine.
+ *
+ * @var \MageOS\StoreLocator\Block\StoreLocator $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Hyva\Theme\Model\ViewModelRegistry $viewModels
+ */
+
+declare(strict_types=1);
+
+use Hyva\Theme\ViewModel\HeroiconsOutline;
+use Hyva\Theme\ViewModel\HyvaCsp;
+
+/** @var HyvaCsp $hyvaCsp */
+$hyvaCsp = $viewModels->require(HyvaCsp::class);
+/** @var HeroiconsOutline $heroicons */
+$heroicons = $viewModels->require(HeroiconsOutline::class);
+
+$isGoogle = $block->isGoogle();
+$mapEngineUrl = $block->getViewFileUrl('MageOS_StoreLocator::js/store-locator-map.js');
+
+// Escape "<" so admin-entered "</script>" cannot break out of the inline JSON.
+$mapConfigJson = str_replace('<', '<', $block->getMapConfigJson());
+$storesJson = str_replace('<', '<', $block->getStoresJson());
+?>
+<div id="mageos-store-locator"
+     class="store-locator container mx-auto px-4 py-6"
+     x-data="storeLocator()"
+     x-init="init()">
+
+    <h1 class="text-2xl font-bold mb-6"><?= $escaper->escapeHtml(__('Store Locator')) ?></h1>
+
+    <div class="flex flex-col gap-6 lg:flex-row">
+        <aside class="flex w-full flex-col lg:w-1/3">
+            <label for="sl-search" class="sr-only"><?= $escaper->escapeHtml(__('Search by name, city or postcode')) ?></label>
+            <input id="sl-search"
+                   type="search"
+                   x-model="query"
+                   placeholder="<?= $escaper->escapeHtmlAttr(__('Search by name, city or postcode')) ?>"
+                   class="form-input mb-3 w-full"/>
+
+            <?php if ($block->isGeolocationEnabled()): ?>
+                <button type="button"
+                        @click="geolocate()"
+                        :disabled="locating"
+                        class="btn btn-secondary mb-3 inline-flex items-center justify-center gap-2 disabled:opacity-50">
+                    <span class="w-5 h-5"><?= $heroicons->locationMarkerHtml('', 20, 20, ['aria-hidden' => 'true']) ?></span>
+                    <span><?= $escaper->escapeHtml(__('Use my location')) ?></span>
+                </button>
+            <?php endif; ?>
+
+            <p x-show="message" x-text="message" class="mb-3 text-sm text-gray-600"></p>
+
+            <button type="button"
+                    x-show="radiusActive"
+                    @click="clearRadius()"
+                    class="mb-3 text-left text-sm text-blue-600 underline">
+                <?= $escaper->escapeHtml(__('Show all stores')) ?>
+            </button>
+
+            <ul class="divide-y divide-gray-200 overflow-y-auto rounded border border-gray-200"
+                style="max-height:520px;">
+                <template x-for="store in filtered" :key="store._index">
+                    <li @click="focus(store)"
+                        class="cursor-pointer px-3 py-3 hover:bg-gray-50">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <strong x-text="store.name"></strong>
+                            <span x-show="store._distance !== null"
+                                  class="shrink-0 text-sm text-gray-500"
+                                  x-text="distanceLabel(store)"></span>
+                        </div>
+                        <div class="text-sm text-gray-600" x-text="addressLabel(store)"></div>
+                        <div x-show="todayHours(store)" class="text-sm text-gray-500" x-text="todayHours(store)"></div>
+                    </li>
+                </template>
+                <template x-if="filtered.length === 0">
+                    <li class="px-3 py-4 text-gray-500" x-text="i18n.noStores"></li>
+                </template>
+            </ul>
+        </aside>
+
+        <div x-ref="map"
+             class="w-full overflow-hidden rounded-lg bg-gray-200 lg:w-2/3"
+             style="min-height:520px;height:520px;"></div>
+    </div>
+</div>
+
+<script>
+    function storeLocator() {
+        const config = <?= /* @noEscape */ $mapConfigJson ?>;
+        const stores = (<?= /* @noEscape */ $storesJson ?>).map((s, i) => ({ ...s, _index: i, _distance: null }));
+        const unitLabel = config.distanceUnit === 'mi' ? 'mi' : 'km';
+        const earthRadius = config.distanceUnit === 'mi' ? 3958.8 : 6371;
+        const dayKeys = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+        const i18n = {
+            noStores: '<?= $escaper->escapeJs(__('No stores found.')) ?>',
+            closed: '<?= $escaper->escapeJs(__('Closed')) ?>',
+            within: '<?= $escaper->escapeJs(__('%1 stores within %2 %3')) ?>',
+            none: '<?= $escaper->escapeJs(__('No stores within %1 %2 of your location.')) ?>'
+        };
+
+        function haversine(lat1, lng1, lat2, lng2) {
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLng = (lng2 - lng1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+            return earthRadius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function format(tpl, args) {
+            return tpl.replace(/%(\d+)/g, (m, n) => args[n - 1] != null ? args[n - 1] : m);
+        }
+
+        return {
+            config: config,
+            stores: stores,
+            i18n: i18n,
+            query: '',
+            map: null,
+            locating: false,
+            radiusActive: false,
+            message: '',
+
+            get filtered() {
+                let list = this.stores;
+                const q = this.query.trim().toLowerCase();
+                if (q) {
+                    list = list.filter(s =>
+                        [s.name, s.city, s.postcode, s.region].join(' ').toLowerCase().indexOf(q) !== -1);
+                }
+                if (this.radiusActive) {
+                    const radius = parseFloat(this.config.searchRadius) || Infinity;
+                    list = list
+                        .filter(s => s._distance !== null && s._distance <= radius)
+                        .slice()
+                        .sort((a, b) => a._distance - b._distance);
+                }
+                return list;
+            },
+
+            init() {
+                if (this.tryBuild()) {
+                    return;
+                }
+                const handler = () => { if (this.tryBuild()) { window.removeEventListener('mageos:maps-ready', handler); } };
+                window.addEventListener('mageos:maps-ready', handler);
+                // Safety net in case the engine file finishes loading after the ready event.
+                let tries = 0;
+                const poll = () => {
+                    if (this.map || this.tryBuild() || tries++ > 50) { return; }
+                    setTimeout(poll, 100);
+                };
+                setTimeout(poll, 100);
+            },
+
+            mapLibReady() {
+                return this.config.provider === 'googlemaps'
+                    ? !!(window.google && window.google.maps && window.google.maps.Map)
+                    : !!window.L;
+            },
+
+            tryBuild() {
+                if (this.map || !window.mageosSlMap || !this.mapLibReady()) {
+                    return false;
+                }
+                this.map = window.mageosSlMap(this.$refs.map, this.config);
+                this.map.addMarkers(this.stores);
+                this.map.fit();
+                return true;
+            },
+
+            focus(store) {
+                if (this.map) { this.map.focus(store._index); }
+            },
+
+            geolocate() {
+                if (!navigator.geolocation) { return; }
+                this.locating = true;
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        const lat = pos.coords.latitude;
+                        const lng = pos.coords.longitude;
+                        this.stores.forEach(s => { s._distance = haversine(lat, lng, s.lat, s.lng); });
+                        this.radiusActive = true;
+                        const count = this.filtered.length;
+                        this.message = count
+                            ? format(i18n.within, [count, this.config.searchRadius, unitLabel])
+                            : format(i18n.none, [this.config.searchRadius, unitLabel]);
+                        if (this.map) {
+                            this.map.setUserMarker(lat, lng);
+                            this.map.panTo(lat, lng);
+                        }
+                        this.locating = false;
+                    },
+                    () => { this.locating = false; }
+                );
+            },
+
+            clearRadius() {
+                this.radiusActive = false;
+                this.message = '';
+                this.stores.forEach(s => { s._distance = null; });
+                if (this.map) { this.map.fit(); }
+            },
+
+            distanceLabel(store) {
+                return store._distance === null ? '' : store._distance.toFixed(1) + ' ' + unitLabel;
+            },
+
+            addressLabel(store) {
+                return [
+                    store.street,
+                    [store.postcode, store.city].filter(Boolean).join(' '),
+                    store.region
+                ].filter(Boolean).join(', ');
+            },
+
+            todayHours(store) {
+                const hours = store.hours || {};
+                const key = dayKeys[new Date().getDay()];
+                const value = (hours[key] || '').trim();
+                return value ? value : i18n.closed;
+            }
+        };
+    }
+
+    window.addEventListener('alpine:init', () => Alpine.data('storeLocator', storeLocator), { once: true });
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>
+
+<script src="<?= $escaper->escapeUrl($mapEngineUrl) ?>"></script>
+
+<?php if ($isGoogle): ?>
+    <script>
+        function mageosStoreLocatorInit() {
+            window.dispatchEvent(new Event('mageos:maps-ready'));
+        }
+    </script>
+    <?php $hyvaCsp->registerInlineScript() ?>
+    <script async src="<?= $escaper->escapeUrl($block->getGoogleMapsUrl()) ?>"></script>
+<?php else: ?>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""
+            onload="window.dispatchEvent(new Event('mageos:maps-ready'))"></script>
+<?php endif; ?>

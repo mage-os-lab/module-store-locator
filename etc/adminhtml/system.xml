@@ -1,0 +1,232 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <tab id="storelocator" translate="label" sortOrder="400">
+            <label>Store Locator</label>
+        </tab>
+
+        <section id="storelocator" translate="label" type="text" sortOrder="10"
+                 showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>Store Locator</label>
+            <tab>storelocator</tab>
+            <resource>MageOS_StoreLocator::config</resource>
+
+            <!-- ==================== GENERAL ==================== -->
+            <group id="general" translate="label" type="text" sortOrder="10"
+                   showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>General</label>
+
+                <field id="enabled" translate="label" type="select" sortOrder="10"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enabled</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+
+                <field id="route" translate="label comment" type="text" sortOrder="20"
+                       showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>URL Route</label>
+                    <comment>URL slug for the page (e.g. "storelocator" → /storelocator)</comment>
+                    <validate>required-entry no-whitespace</validate>
+                </field>
+            </group>
+
+            <!-- ==================== MAP ==================== -->
+            <group id="map" translate="label" type="text" sortOrder="20"
+                   showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Map Settings</label>
+
+                <field id="provider" translate="label" type="select" sortOrder="10"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Map Provider</label>
+                    <source_model>MageOS\StoreLocator\Model\Config\Source\MapProvider</source_model>
+                </field>
+
+                <field id="google_api_key" translate="label comment" type="obscure" sortOrder="20"
+                       showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Google Maps API Key</label>
+                    <comment>Required when using Google Maps</comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                    <depends>
+                        <field id="provider">googlemaps</field>
+                    </depends>
+                </field>
+
+                <field id="google_map_id" translate="label comment" type="text" sortOrder="25"
+                       showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Google Map ID</label>
+                    <comment>Optional. Required only to use Google Advanced Markers (removes the deprecation warning). Create one in Google Cloud Console &gt; Map Management.</comment>
+                    <depends>
+                        <field id="provider">googlemaps</field>
+                    </depends>
+                </field>
+
+                <field id="default_zoom" translate="label comment" type="text" sortOrder="30"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Default Zoom Level</label>
+                    <comment>From 1 (world) to 20 (street). Recommended: 12</comment>
+                    <validate>validate-digits validate-digits-range digits-range-1-20</validate>
+                </field>
+
+                <field id="search_radius" translate="label comment" type="text" sortOrder="40"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Search Radius</label>
+                    <comment>In the unit selected below</comment>
+                    <validate>validate-number validate-greater-than-zero</validate>
+                </field>
+
+                <field id="distance_unit" translate="label" type="select" sortOrder="50"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Distance Unit</label>
+                    <source_model>MageOS\StoreLocator\Model\Config\Source\DistanceUnit</source_model>
+                </field>
+
+                <field id="enable_geolocation" translate="label comment" type="select" sortOrder="60"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable Geolocation</label>
+                    <comment>Shows the "Use my location" button</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+            </group>
+
+            <!-- ==================== OPEN HOURS ==================== -->
+            <group id="open_hours" translate="label comment" type="text" sortOrder="30"
+                   showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Opening Hours</label>
+                <comment>Default hours in HH:MM format. Can be overridden per store.</comment>
+
+                <!-- Monday -->
+                <field id="monday_enabled" translate="label" type="select" sortOrder="10"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Monday - Open</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="monday_open" translate="label" type="text" sortOrder="11"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Monday - Opening Time</label>
+                    <depends><field id="monday_enabled">1</field></depends>
+                </field>
+                <field id="monday_close" translate="label" type="text" sortOrder="12"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Monday - Closing Time</label>
+                    <depends><field id="monday_enabled">1</field></depends>
+                </field>
+
+                <!-- Tuesday -->
+                <field id="tuesday_enabled" translate="label" type="select" sortOrder="20"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Tuesday - Open</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="tuesday_open" translate="label" type="text" sortOrder="21"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Tuesday - Opening Time</label>
+                    <depends><field id="tuesday_enabled">1</field></depends>
+                </field>
+                <field id="tuesday_close" translate="label" type="text" sortOrder="22"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Tuesday - Closing Time</label>
+                    <depends><field id="tuesday_enabled">1</field></depends>
+                </field>
+
+                <!-- Wednesday -->
+                <field id="wednesday_enabled" translate="label" type="select" sortOrder="30"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Wednesday - Open</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="wednesday_open" translate="label" type="text" sortOrder="31"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Wednesday - Opening Time</label>
+                    <depends><field id="wednesday_enabled">1</field></depends>
+                </field>
+                <field id="wednesday_close" translate="label" type="text" sortOrder="32"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Wednesday - Closing Time</label>
+                    <depends><field id="wednesday_enabled">1</field></depends>
+                </field>
+
+                <!-- Thursday -->
+                <field id="thursday_enabled" translate="label" type="select" sortOrder="40"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Thursday - Open</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="thursday_open" translate="label" type="text" sortOrder="41"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Thursday - Opening Time</label>
+                    <depends><field id="thursday_enabled">1</field></depends>
+                </field>
+                <field id="thursday_close" translate="label" type="text" sortOrder="42"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Thursday - Closing Time</label>
+                    <depends><field id="thursday_enabled">1</field></depends>
+                </field>
+
+                <!-- Friday -->
+                <field id="friday_enabled" translate="label" type="select" sortOrder="50"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Friday - Open</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="friday_open" translate="label" type="text" sortOrder="51"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Friday - Opening Time</label>
+                    <depends><field id="friday_enabled">1</field></depends>
+                </field>
+                <field id="friday_close" translate="label" type="text" sortOrder="52"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Friday - Closing Time</label>
+                    <depends><field id="friday_enabled">1</field></depends>
+                </field>
+
+                <!-- Saturday -->
+                <field id="saturday_enabled" translate="label" type="select" sortOrder="60"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Saturday - Open</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="saturday_open" translate="label" type="text" sortOrder="61"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Saturday - Opening Time</label>
+                    <depends><field id="saturday_enabled">1</field></depends>
+                </field>
+                <field id="saturday_close" translate="label" type="text" sortOrder="62"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Saturday - Closing Time</label>
+                    <depends><field id="saturday_enabled">1</field></depends>
+                </field>
+
+                <!-- Sunday -->
+                <field id="sunday_enabled" translate="label" type="select" sortOrder="70"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Sunday - Open</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="sunday_open" translate="label" type="text" sortOrder="71"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Sunday - Opening Time</label>
+                    <depends><field id="sunday_enabled">1</field></depends>
+                </field>
+                <field id="sunday_close" translate="label" type="text" sortOrder="72"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Sunday - Closing Time</label>
+                    <depends><field id="sunday_enabled">1</field></depends>
+                </field>
+            </group>
+
+            <!-- ==================== HOLIDAYS ==================== -->
+            <group id="holidays" translate="label" type="text" sortOrder="40"
+                   showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Holidays</label>
+
+                <field id="dates" translate="label comment" type="textarea" sortOrder="10"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Closing Days</label>
+                    <comment>One date per line in MM-DD format (e.g. 12-25 for Christmas, 01-01 for New Year). Applied every year.</comment>
+                    <backend_model>MageOS\StoreLocator\Model\Config\Backend\Holidays</backend_model>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

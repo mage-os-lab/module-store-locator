@@ -1,0 +1,244 @@
+<?xml version="1.0"?>
+<form xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <argument name="data" xsi:type="array">
+        <item name="js_config" xsi:type="array">
+            <item name="provider" xsi:type="string">storelocator_store_form.storelocator_store_form_data_source</item>
+        </item>
+        <item name="label" xsi:type="string" translate="true">Store Information</item>
+    </argument>
+    <settings>
+        <buttons>
+            <button name="back" class="MageOS\StoreLocator\Block\Adminhtml\Store\Edit\BackButton"/>
+            <button name="delete" class="MageOS\StoreLocator\Block\Adminhtml\Store\Edit\DeleteButton"/>
+            <button name="save_and_continue" class="MageOS\StoreLocator\Block\Adminhtml\Store\Edit\SaveAndContinueButton"/>
+            <button name="save" class="MageOS\StoreLocator\Block\Adminhtml\Store\Edit\SaveButton"/>
+        </buttons>
+        <namespace>storelocator_store_form</namespace>
+        <dataScope>data</dataScope>
+        <deps>
+            <dep>storelocator_store_form.storelocator_store_form_data_source</dep>
+        </deps>
+    </settings>
+
+    <dataSource name="storelocator_store_form_data_source">
+        <argument name="data" xsi:type="array">
+            <item name="js_config" xsi:type="array">
+                <item name="component" xsi:type="string">Magento_Ui/js/form/provider</item>
+            </item>
+        </argument>
+        <settings>
+            <submitUrl path="storelocator/store/save"/>
+        </settings>
+        <dataProvider name="storelocator_store_form_data_source"
+                      class="MageOS\StoreLocator\Model\Store\DataProvider">
+            <settings>
+                <requestFieldName>store_id</requestFieldName>
+                <primaryFieldName>store_id</primaryFieldName>
+            </settings>
+        </dataProvider>
+    </dataSource>
+
+    <fieldset name="general">
+        <settings>
+            <label translate="true">General</label>
+        </settings>
+        <field name="name" formElement="input">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Name</label>
+                <validation>
+                    <rule name="required-entry" xsi:type="boolean">true</rule>
+                </validation>
+            </settings>
+        </field>
+        <field name="status" formElement="select">
+            <settings>
+                <dataType>number</dataType>
+                <label translate="true">Status</label>
+            </settings>
+            <formElements>
+                <select>
+                    <settings>
+                        <options class="MageOS\StoreLocator\Model\Config\Source\Status"/>
+                    </settings>
+                </select>
+            </formElements>
+        </field>
+        <field name="position" formElement="input">
+            <settings>
+                <dataType>number</dataType>
+                <label translate="true">Position</label>
+                <validation>
+                    <rule name="validate-number" xsi:type="boolean">true</rule>
+                </validation>
+            </settings>
+        </field>
+        <field name="store_views" formElement="multiselect">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Store Views</label>
+                <notice translate="true">Leave "All Store Views" to show this store everywhere.</notice>
+            </settings>
+            <formElements>
+                <multiselect>
+                    <settings>
+                        <options class="MageOS\StoreLocator\Model\Config\Source\StoreViews"/>
+                    </settings>
+                </multiselect>
+            </formElements>
+        </field>
+    </fieldset>
+
+    <fieldset name="address">
+        <settings>
+            <label translate="true">Address</label>
+        </settings>
+        <field name="street" formElement="input">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Street</label>
+            </settings>
+        </field>
+        <field name="postcode" formElement="input">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Postcode</label>
+            </settings>
+        </field>
+        <field name="city" formElement="input">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">City</label>
+            </settings>
+        </field>
+        <field name="region" formElement="input">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Region / Province</label>
+            </settings>
+        </field>
+        <field name="country_id" formElement="select">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Country</label>
+            </settings>
+            <formElements>
+                <select>
+                    <settings>
+                        <options class="Magento\Directory\Model\Config\Source\Country"/>
+                    </settings>
+                </select>
+            </formElements>
+        </field>
+    </fieldset>
+
+    <fieldset name="coordinates">
+        <settings>
+            <label translate="true">Coordinates</label>
+        </settings>
+        <field name="latitude" formElement="input">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Latitude</label>
+                <notice translate="true">Decimal degrees, e.g. 45.4642</notice>
+            </settings>
+        </field>
+        <field name="longitude" formElement="input">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Longitude</label>
+                <notice translate="true">Decimal degrees, e.g. 9.1900</notice>
+            </settings>
+        </field>
+    </fieldset>
+
+    <fieldset name="contacts">
+        <settings>
+            <label translate="true">Contacts</label>
+        </settings>
+        <field name="phone" formElement="input">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Phone</label>
+            </settings>
+        </field>
+        <field name="email" formElement="input">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Email</label>
+                <validation>
+                    <rule name="validate-email" xsi:type="boolean">true</rule>
+                </validation>
+            </settings>
+        </field>
+        <field name="website" formElement="input">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Website</label>
+            </settings>
+        </field>
+        <field name="description" formElement="textarea">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Description</label>
+            </settings>
+        </field>
+    </fieldset>
+
+    <fieldset name="opening_hours">
+        <settings>
+            <label translate="true">Opening Hours</label>
+        </settings>
+        <field name="monday" formElement="input">
+            <settings>
+                <dataScope>hours.monday</dataScope>
+                <dataType>text</dataType>
+                <label translate="true">Monday</label>
+                <notice translate="true">e.g. 09:00-18:00 or leave empty if closed</notice>
+            </settings>
+        </field>
+        <field name="tuesday" formElement="input">
+            <settings>
+                <dataScope>hours.tuesday</dataScope>
+                <dataType>text</dataType>
+                <label translate="true">Tuesday</label>
+            </settings>
+        </field>
+        <field name="wednesday" formElement="input">
+            <settings>
+                <dataScope>hours.wednesday</dataScope>
+                <dataType>text</dataType>
+                <label translate="true">Wednesday</label>
+            </settings>
+        </field>
+        <field name="thursday" formElement="input">
+            <settings>
+                <dataScope>hours.thursday</dataScope>
+                <dataType>text</dataType>
+                <label translate="true">Thursday</label>
+            </settings>
+        </field>
+        <field name="friday" formElement="input">
+            <settings>
+                <dataScope>hours.friday</dataScope>
+                <dataType>text</dataType>
+                <label translate="true">Friday</label>
+            </settings>
+        </field>
+        <field name="saturday" formElement="input">
+            <settings>
+                <dataScope>hours.saturday</dataScope>
+                <dataType>text</dataType>
+                <label translate="true">Saturday</label>
+            </settings>
+        </field>
+        <field name="sunday" formElement="input">
+            <settings>
+                <dataScope>hours.sunday</dataScope>
+                <dataType>text</dataType>
+                <label translate="true">Sunday</label>
+            </settings>
+        </field>
+    </fieldset>
+</form>

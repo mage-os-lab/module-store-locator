@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Webapi:etc/webapi.xsd">
+
+    <route url="/V1/storelocator/stores/search" method="GET">
+        <service class="MageOS\StoreLocator\Api\StoreRepositoryInterface" method="getList"/>
+        <resources>
+            <resource ref="MageOS_StoreLocator::store"/>
+        </resources>
+    </route>
+
+    <route url="/V1/storelocator/stores/:storeId" method="GET">
+        <service class="MageOS\StoreLocator\Api\StoreRepositoryInterface" method="getById"/>
+        <resources>
+            <resource ref="MageOS_StoreLocator::store"/>
+        </resources>
+    </route>
+
+    <!-- POST upserts: include "store_id" in the body to update an existing record. -->
+    <route url="/V1/storelocator/stores" method="POST">
+        <service class="MageOS\StoreLocator\Api\StoreRepositoryInterface" method="save"/>
+        <resources>
+            <resource ref="MageOS_StoreLocator::store"/>
+        </resources>
+    </route>
+
+    <route url="/V1/storelocator/stores/:storeId" method="DELETE">
+        <service class="MageOS\StoreLocator\Api\StoreRepositoryInterface" method="deleteById"/>
+        <resources>
+            <resource ref="MageOS_StoreLocator::store"/>
+        </resources>
+    </route>
+</routes>

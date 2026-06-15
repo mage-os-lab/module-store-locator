@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="MageOS_StoreLocator::storelocator"
+             title="Store Locator"
+             translate="title"
+             module="MageOS_StoreLocator"
+             sortOrder="50"
+             resource="MageOS_StoreLocator::storelocator"/>
+        <add id="MageOS_StoreLocator::store"
+             title="Manage Stores"
+             translate="title"
+             module="MageOS_StoreLocator"
+             sortOrder="10"
+             parent="MageOS_StoreLocator::storelocator"
+             action="storelocator/store/index"
+             resource="MageOS_StoreLocator::store"/>
+        <add id="MageOS_StoreLocator::menu_config"
+             title="Configuration"
+             translate="title"
+             module="MageOS_StoreLocator"
+             sortOrder="20"
+             parent="MageOS_StoreLocator::storelocator"
+             action="adminhtml/system_config/edit/section/storelocator"
+             resource="MageOS_StoreLocator::config"/>
+    </menu>
+</config>
