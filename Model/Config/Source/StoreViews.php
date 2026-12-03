@@ -16,9 +16,7 @@ class StoreViews implements OptionSourceInterface
 
     public function toOptionArray(): array
     {
-        $options = $this->systemStore->getStoreValuesForForm(false, true);
-        array_unshift($options, ['value' => 0, 'label' => __('All Store Views')]);
-
-        return $options;
+        // The second argument already prepends the "All Store Views" option (value 0).
+        return $this->systemStore->getStoreValuesForForm(false, true);
     }
 }
