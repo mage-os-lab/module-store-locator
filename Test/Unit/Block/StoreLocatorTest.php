@@ -60,6 +60,22 @@ class StoreLocatorTest extends TestCase
         self::assertSame([], $this->invoke('decodeHours', ['{not-json']));
     }
 
+    public function testResolveHoursKeepsStoreHours(): void
+    {
+        $hours = ['monday' => '10:00-19:00', 'sunday' => ''];
+        $defaults = ['monday' => '09:00-18:00', 'sunday' => ''];
+
+        self::assertSame($hours, $this->invoke('resolveHours', [$hours, $defaults]));
+    }
+
+    public function testResolveHoursFallsBackToDefaultsWhenStoreHasNoHours(): void
+    {
+        $defaults = ['monday' => '09:00-18:00', 'sunday' => ''];
+
+        self::assertSame($defaults, $this->invoke('resolveHours', [[], $defaults]));
+        self::assertSame($defaults, $this->invoke('resolveHours', [['monday' => ' ', 'sunday' => ''], $defaults]));
+    }
+
     /**
      * @param array<int, mixed> $args
      */

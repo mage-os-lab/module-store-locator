@@ -222,6 +222,11 @@ $storesJson = str_replace('<', '<', $block->getStoresJson());
             },
 
             todayHours(store) {
+                const now = new Date();
+                const today = String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+                if ((config.holidays || []).includes(today)) {
+                    return i18n.closed;
+                }
                 const hours = store.hours || {};
                 const key = dayKeys[new Date().getDay()];
                 const value = (hours[key] || '').trim();

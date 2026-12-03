@@ -90,4 +90,48 @@ class ConfigTest extends TestCase
 
         self::assertTrue($this->config->isEnabled());
     }
+
+    public function testGetDefaultHoursBuildsRangesAndClosedDays(): void
+    {
+        $values = [
+            'storelocator/open_hours/monday_open' => '09:00',
+            'storelocator/open_hours/monday_close' => '18:00',
+            'storelocator/open_hours/saturday_open' => '09:00',
+            'storelocator/open_hours/saturday_close' => '13:00',
+            'storelocator/open_hours/sunday_open' => '09:00',
+            'storelocator/open_hours/sunday_close' => '18:00',
+        ];
+        $this->scopeConfig->method('getValue')
+            ->willReturnCallback(static fn (string $path) => $values[$path] ?? null);
+        $this->scopeConfig->method('isSetFlag')
+            ->willReturnCallback(static fn (string $path) => $path !== 'storelocator/open_hours/sunday_enabled');
+
+        self::assertSame(
+            [
+                'monday' => '09:00-18:00',
+                'tuesday' => '',
+                'wednesday' => '',
+                'thursday' => '',
+                'friday' => '',
+                'saturday' => '09:00-13:00',
+                'sunday' => '',
+            ],
+            $this->config->getDefaultHours()
+        );
+    }
+
+    public function testGetHolidaysReturnsValidDatesOnly(): void
+    {
+        $this->scopeConfig->method('getValue')->with(Config::XML_HOLIDAYS, ScopeInterface::SCOPE_STORE, null)
+            ->willReturn("12-25\n 01-01 \n\nbad\n12-25");
+
+        self::assertSame(['12-25', '01-01'], $this->config->getHolidays());
+    }
+
+    public function testGetHolidaysReturnsEmptyArrayWhenNotSet(): void
+    {
+        $this->scopeConfig->method('getValue')->willReturn(null);
+
+        self::assertSame([], $this->config->getHolidays());
+    }
 }

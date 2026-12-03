@@ -65,6 +65,7 @@ class StoreLocator extends Template
             'geolocation' => $this->config->isGeolocationEnabled(),
             'googleApiKey' => $this->getGoogleApiKey(),
             'mapId' => $this->config->getGoogleMapId(),
+            'holidays' => $this->config->getHolidays(),
         ]);
     }
 
@@ -80,6 +81,7 @@ class StoreLocator extends Template
             ->addFieldToFilter(StoreInterface::LONGITUDE, ['notnull' => true])
             ->setOrder(StoreInterface::POSITION, 'ASC');
 
+        $defaultHours = $this->config->getDefaultHours();
         $stores = [];
         /** @var \MageOS\StoreLocator\Model\Store $store */
         foreach ($collection as $store) {
@@ -101,7 +103,7 @@ class StoreLocator extends Template
                 'email' => (string) $store->getEmail(),
                 'website' => (string) $store->getWebsite(),
                 'description' => (string) $store->getDescription(),
-                'hours' => $this->decodeHours($store->getOpeningHours()),
+                'hours' => $this->resolveHours($this->decodeHours($store->getOpeningHours()), $defaultHours),
             ];
         }
 
@@ -118,6 +120,20 @@ class StoreLocator extends Template
         $ids = array_map('intval', array_filter(array_map('trim', explode(',', $storeViews)), 'strlen'));
 
         return in_array(0, $ids, true) || in_array($currentStoreId, $ids, true);
+    }
+
+    /**
+     * A store without its own opening hours (none set for any day) uses the default hours from the configuration.
+     */
+    private function resolveHours(array $hours, array $defaultHours): array
+    {
+        foreach ($hours as $value) {
+            if (is_string($value) && trim($value) !== '') {
+                return $hours;
+            }
+        }
+
+        return $defaultHours;
     }
 
     private function decodeHours(?string $hours): array

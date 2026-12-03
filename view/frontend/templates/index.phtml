@@ -156,7 +156,16 @@ $storesJson = str_replace('<', '<', $block->getStoresJson());
             return [s.street, [s.postcode, s.city].filter(Boolean).join(' '), s.region].filter(Boolean).join(', ');
         }
 
+        function isHoliday() {
+            var now = new Date();
+            var today = ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+            return (cfg.holidays || []).indexOf(today) !== -1;
+        }
+
         function todayHours(s) {
+            if (isHoliday()) {
+                return i18n.closed;
+            }
             var hours = s.hours || {};
             var value = (hours[dayKeys[new Date().getDay()]] || '').trim();
             return value ? value : i18n.closed;

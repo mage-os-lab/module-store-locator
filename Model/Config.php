@@ -19,6 +19,10 @@ class Config
     public const XML_SEARCH_RADIUS = 'storelocator/map/search_radius';
     public const XML_DISTANCE_UNIT = 'storelocator/map/distance_unit';
     public const XML_ENABLE_GEOLOCATION = 'storelocator/map/enable_geolocation';
+    public const XML_OPEN_HOURS = 'storelocator/open_hours/';
+    public const XML_HOLIDAYS = 'storelocator/holidays/dates';
+
+    public const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
     public const PROVIDER_GOOGLE = 'googlemaps';
     public const PROVIDER_OSM = 'openmaps';
@@ -91,5 +95,40 @@ class Config
     public function isGeolocationEnabled($scope = ScopeInterface::SCOPE_STORE, $scopeCode = null): bool
     {
         return $this->scopeConfig->isSetFlag(self::XML_ENABLE_GEOLOCATION, $scope, $scopeCode);
+    }
+
+    /**
+     * Default opening hours, in the same format as the per-store hours: day => "HH:MM-HH:MM" ('' = closed).
+     *
+     * @return array<string, string>
+     */
+    public function getDefaultHours($scope = ScopeInterface::SCOPE_STORE, $scopeCode = null): array
+    {
+        $hours = [];
+        foreach (self::DAYS as $day) {
+            $path = self::XML_OPEN_HOURS . $day;
+            $open = trim((string) $this->scopeConfig->getValue($path . '_open', $scope, $scopeCode));
+            $close = trim((string) $this->scopeConfig->getValue($path . '_close', $scope, $scopeCode));
+            $enabled = $this->scopeConfig->isSetFlag($path . '_enabled', $scope, $scopeCode);
+
+            $hours[$day] = $enabled && $open !== '' && $close !== '' ? $open . '-' . $close : '';
+        }
+
+        return $hours;
+    }
+
+    /**
+     * Closing days repeated every year, as "MM-DD".
+     *
+     * @return string[]
+     */
+    public function getHolidays($scope = ScopeInterface::SCOPE_STORE, $scopeCode = null): array
+    {
+        $value = (string) $this->scopeConfig->getValue(self::XML_HOLIDAYS, $scope, $scopeCode);
+        $dates = array_filter(array_map('trim', explode("\n", $value)), static function (string $date): bool {
+            return (bool) preg_match('/^\d{2}-\d{2}$/', $date);
+        });
+
+        return array_values(array_unique($dates));
     }
 }
