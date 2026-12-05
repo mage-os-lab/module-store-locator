@@ -9,6 +9,12 @@
     "php": "^8.1",
     "magento/framework": "*"
   },
+  "repositories": [
+    {
+      "type": "composer",
+      "url": "https://repo.mage-os.org/"
+    }
+  ],
   "suggest": {
     "magento/module-csp": "To whitelist the external map providers via etc/csp_whitelist.xml",
     "hyva-themes/magento2-default-theme": "Frontend template targets the Hyvä theme"
